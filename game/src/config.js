@@ -23,13 +23,17 @@ export const TEAMS = [
   { name: 'Dockside Athletic', short: 'DOC', shirt: '#2456d6', trim: '#ffffff', shorts: '#ffffff', gk: '#37d67a', attacksRight: false },
 ];
 
-// 5-a-side shape in normalized pitch coords (x: 0 own goal -> 1 opponent goal, y: 0 top -> 1 bottom).
+// 7-a-side shape in normalized pitch coords (x: 0 own goal -> 1 opponent goal, y: 0 top -> 1 bottom).
+// Two defenders, a two-man midfield (8 holding left, 10 linking right) and a front pair
+// (9 through the middle, 11 drifting in from the right) so the pitch reads as a full match.
 export const FORMATION = [
   { role: 'GK', num: 1, x: 0.045, y: 0.50 },
-  { role: 'DF', num: 4, x: 0.24, y: 0.30 },
-  { role: 'DF', num: 5, x: 0.24, y: 0.70 },
-  { role: 'MF', num: 8, x: 0.44, y: 0.50 },
-  { role: 'FW', num: 9, x: 0.47, y: 0.50 },
+  { role: 'DF', num: 4, x: 0.22, y: 0.26 },
+  { role: 'DF', num: 5, x: 0.22, y: 0.74 },
+  { role: 'MF', num: 8, x: 0.40, y: 0.32 },
+  { role: 'MF', num: 10, x: 0.42, y: 0.68 },
+  { role: 'FW', num: 9, x: 0.47, y: 0.42 },
+  { role: 'FW', num: 11, x: 0.45, y: 0.60 },
 ];
 
 export const DURATIONS = [60, 120, 180];

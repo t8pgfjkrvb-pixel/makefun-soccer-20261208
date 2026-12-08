@@ -6,12 +6,19 @@ function ownGoalX(team) { return team === 0 ? FIELD.x : FIELD.x + FIELD.w; }
 function targetGoalX(team) { return team === 0 ? FIELD.x + FIELD.w : FIELD.x; }
 
 // Formation anchor that slides with the ball so teams stay compact and keep width.
+// With seven a side each lane keeps its own width: the front pair drift inside their
+// half of the pitch (9 left-of-centre, 11 right), the midfield pair sway gently in
+// their lanes, so the two lines never collapse onto one spot.
 export function anchorFor(world, p) {
   const ballNx = (world.ball.x - FIELD.x) / FIELD.w;
-  const shift = (ballNx - 0.5) * 0.22 * attackDir(p.team) * (p.team === 0 ? 1 : -1) * -1;
   let nx = p.home.x + (ballNx - 0.5) * 0.18;
   let ny = p.home.y + ((world.ball.y - FIELD.y) / FIELD.h - 0.5) * 0.12;
-  if (p.role === 'FW') ny = p.home.y + Math.sin(world.time * 0.7 + p.num) * 0.14; // drift across the front line
+  if (p.role === 'FW') {
+    ny = p.home.y + Math.sin(world.time * 0.7 + p.num) * 0.08; // drift within his front-line lane
+    nx = p.home.x + (ballNx - 0.5) * 0.22; // strikers ride higher with the ball
+  } else if (p.role === 'MF') {
+    ny = p.home.y + Math.sin(world.time * 0.5 + p.num * 1.7) * 0.045; // gentle lane sway, width kept
+  }
   nx = clamp(nx, 0.03, 0.97); ny = clamp(ny, 0.06, 0.94);
   const x = p.team === 0 ? fieldX(nx) : fieldX(1 - nx);
   return { x, y: fieldY(ny) };

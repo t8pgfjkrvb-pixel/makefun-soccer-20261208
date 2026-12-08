@@ -14,7 +14,8 @@ export function createWorld(seed) {
     controlled: null, charge: 0, charging: false,
     stateT: 0, message: 'Press ENTER to kick off', lastScorer: -1,
     particles: [], crowdJump: 0, autopilot: false, setPiece: null, freeKick: null,
-    stats: { shots: [0, 0], passes: [0, 0] },
+    powerMeter: null, passOption: null, lastShooter: null,
+    stats: { shots: [0, 0], passes: [0, 0], possession: [0, 0], scorers: [] },
   };
   for (let team = 0; team < 2; team++) {
     for (const f of FORMATION) {
@@ -47,7 +48,8 @@ export function resetKickoff(world, kickingTeam) {
 
 export function startMatch(world) {
   world.score = [0, 0]; world.timeLeft = world.duration; world.time = 0;
-  world.stats = { shots: [0, 0], passes: [0, 0] };
+  world.stats = { shots: [0, 0], passes: [0, 0], possession: [0, 0], scorers: [] };
+  world.powerMeter = null; world.passOption = null; world.lastShooter = null;
   resetKickoff(world, 0);
   world.state = 'play'; world.message = 'Kick off!';
   sfx.whistle(false);
@@ -96,6 +98,7 @@ function doShoot(world, p, input, power) {
   const aim = aimPoint(world, input, p);
   shootBall(world.ball, p, aim.x, aim.y, power);
   world.stats.shots[p.team]++;
+  world.lastShooter = p;
   sfx.kick(power);
 }
 
@@ -219,6 +222,8 @@ function handleOut(world, ev) {
 function onGoal(world, scoringTeam) {
   world.score[scoringTeam]++;
   world.lastScorer = scoringTeam;
+  const scorerNum = world.lastShooter && world.lastShooter.team === scoringTeam ? world.lastShooter.num : 9;
+  world.stats.scorers.push({ team: scoringTeam, num: scorerNum });
   world.state = 'goal'; world.stateT = 3.0;
   world.crowdJump = 1;
   world.message = scoringTeam === 0 ? 'GOAL! Neon United score!' : 'Goal for Dockside Athletic';
@@ -280,6 +285,7 @@ export function updateWorld(world, input, dt) {
   // ---- play ----
   world.timeLeft -= dt;
   if (world.timeLeft <= 0) { world.timeLeft = 0; finishMatch(world); return; }
+  if (world.ball.owner) world.stats.possession[world.ball.owner.team] += dt; // feeds the full-time possession split
   if (world.setPiece) { world.setPiece.t -= dt; if (world.setPiece.t <= 0) world.setPiece = null; }
   if (world.freeKick) { world.freeKick.t -= dt; if (world.freeKick.t <= 0 || !world.ball.owner) world.freeKick = null; }
 
@@ -331,7 +337,7 @@ export function updateWorld(world, input, dt) {
     p.stamina = clamp(p.stamina + dt * 0.05, 0, 1);
     if (it.action === 'pass' && it.target) { passTo(ball, p, it.target, false); world.stats.passes[p.team]++; sfx.pass(); }
     else if (it.action === 'through' && it.target) { passTo(ball, p, it.target, true); world.stats.passes[p.team]++; sfx.pass(); }
-    else if (it.action === 'shoot') { shootBall(ball, p, it.aimX, it.aimY, it.power); world.stats.shots[p.team]++; sfx.kick(it.power); }
+    else if (it.action === 'shoot') { shootBall(ball, p, it.aimX, it.aimY, it.power); world.stats.shots[p.team]++; world.lastShooter = p; sfx.kick(it.power); }
     // AI tackles when close to an opposing carrier.
     if (ball.owner && ball.owner.team !== p.team && dist(p.x, p.y, ball.owner.x, ball.owner.y) < 30) {
       tryTackle(world, p, world.rng() < 0.3);

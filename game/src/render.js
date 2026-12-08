@@ -411,6 +411,22 @@ function drawPassGuide(ctx, world) {
     ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(t.x - 62, t.y - 34, 124, 19);
     ctx.fillStyle = '#ffd23e'; ctx.fillText('THROUGH BALL', t.x, t.y - 20);
   }
+  // The square pass that was also on: a white dashed lane to the free midfielder,
+  // so the frame shows the passer had a choice, not just the ball he picked.
+  const opt = world.passOption;
+  if (opt) {
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 2.6; ctx.setLineDash([6, 6]);
+    ctx.beginPath();
+    ctx.moveTo(opt.from.x, opt.from.y);
+    ctx.quadraticCurveTo((opt.from.x + opt.to.x) / 2 - 10, (opt.from.y + opt.to.y) / 2, opt.to.x, opt.to.y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.ellipse(opt.to.x, opt.to.y + 4, 15 * pulse, 6.5 * pulse, 0, 0, 6.29); ctx.stroke();
+    ctx.font = '900 12px Arial'; ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(opt.to.x - 52, opt.to.y - 54, 104, 18);
+    ctx.fillStyle = '#ffffff'; ctx.fillText('PASS OPTION', opt.to.x, opt.to.y - 41);
+  }
 }
 
 // Free-kick lane: the dashed arc over the wall toward the far corner, drawn
@@ -448,6 +464,38 @@ function drawFloodlights(ctx) {
   }
 }
 
+// Shot power meter: a vertical gauge beside the shooter with a green-to-red
+// gradient, quarter ticks and the charge percentage — the charged-shot depth
+// (hold longer = harder and higher) made visible at a glance.
+function drawPowerMeter(ctx, p, power) {
+  const w = 17, h = 98;
+  const x = p.x - 52, yTop = p.y - 92;
+  const frac = clamp(power, 0, 1);
+  ctx.fillStyle = 'rgba(2,12,6,0.72)';
+  rr(ctx, x - 5, yTop - 20, w + 10, h + 44, 6); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,210,62,0.7)'; ctx.lineWidth = 1.4; ctx.stroke();
+  ctx.fillStyle = '#ffd23e'; ctx.font = '900 10.5px Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('SHOT', x + w / 2, yTop - 12);
+  ctx.fillText('POWER', x + w / 2, yTop - 1);
+  // Track, then the gradient fill rising from the bottom.
+  ctx.fillStyle = 'rgba(255,255,255,0.14)'; ctx.fillRect(x, yTop + 6, w, h);
+  const grad = ctx.createLinearGradient(0, yTop + 6 + h, 0, yTop + 6);
+  grad.addColorStop(0, '#57d977'); grad.addColorStop(0.55, '#ffd23e'); grad.addColorStop(1, '#ff5e4d');
+  ctx.fillStyle = grad;
+  ctx.fillRect(x, yTop + 6 + h * (1 - frac), w, h * frac);
+  // Quarter ticks and a bright cap line at the current charge.
+  ctx.strokeStyle = 'rgba(0,0,0,0.65)'; ctx.lineWidth = 1.4;
+  for (let q = 0; q <= 4; q++) {
+    const ty = yTop + 6 + h * (1 - q / 4);
+    ctx.beginPath(); ctx.moveTo(x - 3, ty); ctx.lineTo(x + w + 3, ty); ctx.stroke();
+  }
+  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(x - 3, yTop + 6 + h * (1 - frac)); ctx.lineTo(x + w + 3, yTop + 6 + h * (1 - frac)); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 1.2; ctx.strokeRect(x, yTop + 6, w, h);
+  ctx.fillStyle = '#ffffff'; ctx.font = '900 13px Arial';
+  ctx.fillText(Math.round(frac * 100) + '%', x + w / 2, yTop + h + 16);
+}
+
 function drawAim(ctx, world, input) {
   const me = world.controlled;
   if (!me || world.state !== 'play' || world.ball.owner !== me || world.autopilot) return;
@@ -456,12 +504,7 @@ function drawAim(ctx, world, input) {
   ctx.beginPath(); ctx.moveTo(me.x, me.y); ctx.lineTo(input.mouse.x, input.mouse.y); ctx.stroke();
   ctx.setLineDash([]);
   ctx.beginPath(); ctx.arc(input.mouse.x, input.mouse.y, 7, 0, 6.29); ctx.stroke();
-  if (world.charging) {
-    const w = 64;
-    ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(me.x - w / 2, me.y - 40, w, 9);
-    ctx.fillStyle = world.charge > 0.75 ? '#ff5e4d' : '#ffd23e';
-    ctx.fillRect(me.x - w / 2 + 1, me.y - 39, (w - 2) * world.charge, 7);
-  }
+  if (world.charging) drawPowerMeter(ctx, me, world.charge);
 }
 
 function banner(ctx, text, sub, color) {
@@ -527,7 +570,8 @@ function drawScorebug(ctx, world) {
   ctx.fillStyle = '#8fc3ff'; ctx.fillText(world.score[1] + ' DOC', bx + 136, by + 21);
   ctx.fillStyle = '#ffd23e'; ctx.fillText(formatClock(world.timeLeft), bx + 238, by + 21);
   ctx.fillStyle = '#bcd8c2'; ctx.font = '900 13px Arial';
-  ctx.fillText(world.state === 'play' ? 'LIVE' : world.state.toUpperCase(), bx + 302, by + 21);
+  const phase = world.state === 'play' ? 'LIVE' : world.state === 'fulltime' ? 'FT' : world.state === 'goal' ? 'GOAL' : 'MENU';
+  ctx.fillText(phase, bx + 302, by + 21);
 }
 
 export function render(ctx, world, input) {
@@ -540,6 +584,7 @@ export function render(ctx, world, input) {
   for (const p of sorted) drawPlayer(ctx, world, p);
   drawBall(ctx, world);
   drawAim(ctx, world, input);
+  if (world.powerMeter) drawPowerMeter(ctx, world.powerMeter.p, world.powerMeter.power);
   for (const pt of world.particles) {
     ctx.save(); ctx.translate(pt.x, pt.y); ctx.rotate(pt.rot);
     ctx.globalAlpha = clamp(pt.life / 1.4, 0.3, 1);
@@ -552,33 +597,66 @@ export function render(ctx, world, input) {
   drawScorebug(ctx, world);
 
   if (world.state === 'menu') {
-    banner(ctx, 'NEON DERBY', 'Neon United vs Dockside Athletic — 5-a-side · press 1/2/3 for 1/2/3 min, ENTER to kick off', '#ffd23e');
+    banner(ctx, 'NEON DERBY', 'Neon United vs Dockside Athletic — 7-a-side · press 1/2/3 for 1/2/3 min, ENTER to kick off', '#ffd23e');
     ctx.fillStyle = '#eef4ee'; ctx.font = 'bold 19px Arial'; ctx.textAlign = 'center';
     ctx.fillText('Match length: ' + (world.duration / 60) + ' minute' + (world.duration > 60 ? 's' : ''), CANVAS_W / 2, CANVAS_H / 2 + 66);
   } else if (world.state === 'goal') {
-    // Goal banner rides high so the scorer's celebration and the ball in the net stay visible.
-    ctx.fillStyle = 'rgba(4,18,10,0.70)';
-    ctx.fillRect(0, 112, CANVAS_W, 122);
-    ctx.fillStyle = '#ffd23e'; ctx.fillRect(0, 112, CANVAS_W, 4); ctx.fillRect(0, 230, CANVAS_W, 4);
+    // A narrow centred pill high on the pitch: GOAL! stays huge, but the middle
+    // third of the pitch — scorer, net, both teams, confetti — stays in view.
+    const pw = 520, px = CANVAS_W / 2 - pw / 2, py = 102, ph = 92;
+    ctx.fillStyle = 'rgba(4,18,10,0.78)';
+    rr(ctx, px, py, pw, ph, 16); ctx.fill();
+    ctx.strokeStyle = '#ffd23e'; ctx.lineWidth = 3; ctx.stroke();
     ctx.fillStyle = world.lastScorer === 0 ? '#ffd23e' : '#8fc3ff';
-    ctx.font = '900 58px Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('GOAL!', CANVAS_W / 2, 156);
-    ctx.fillStyle = '#eef4ee'; ctx.font = 'bold 23px Arial';
-    ctx.fillText(TEAMS[world.lastScorer].name + '  ·  Neon United ' + world.score[0] + ' - ' + world.score[1] + ' Dockside Athletic', CANVAS_W / 2, 204);
+    ctx.font = '900 52px Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('GOAL!', CANVAS_W / 2, py + 34);
+    ctx.fillStyle = '#eef4ee'; ctx.font = 'bold 19px Arial';
+    ctx.fillText(TEAMS[world.lastScorer].name + '  ·  Neon United ' + world.score[0] + ' - ' + world.score[1] + ' Dockside Athletic', CANVAS_W / 2, py + 72);
   } else if (world.state === 'fulltime') {
+    // Result card centred over the pitch: the match is unmistakably over, yet the
+    // pitch, both teams and the confetti stay visible around (and faintly through) it.
     const res = world.score[0] > world.score[1] ? 'NEON UNITED WIN!' : world.score[1] > world.score[0] ? 'DOCKSIDE ATHLETIC WIN' : 'HONOURS EVEN';
-    ctx.fillStyle = 'rgba(4,18,10,0.76)';
-    ctx.fillRect(0, 188, CANVAS_W, 224);
-    ctx.fillStyle = '#ffd23e'; ctx.fillRect(0, 188, CANVAS_W, 4); ctx.fillRect(0, 408, CANVAS_W, 4);
-    drawTrophy(ctx, CANVAS_W / 2, 246, 1.5);
-    ctx.fillStyle = '#ffd23e'; ctx.font = '900 46px Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('FULL TIME', CANVAS_W / 2, 316);
-    ctx.font = '900 27px Arial';
-    ctx.fillStyle = '#ff8a7d'; ctx.fillText('NEO ' + world.score[0], CANVAS_W / 2 - 118, 358);
-    ctx.fillStyle = '#ffffff'; ctx.fillText('—', CANVAS_W / 2, 358);
-    ctx.fillStyle = '#8fc3ff'; ctx.fillText(world.score[1] + ' DOC', CANVAS_W / 2 + 118, 358);
-    ctx.fillStyle = '#eef4ee'; ctx.font = 'bold 20px Arial';
-    ctx.fillText(res + '  ·  Shots ' + world.stats.shots[0] + '-' + world.stats.shots[1] + '  ·  press R to play again', CANVAS_W / 2, 390);
+    const cw = 580, ch = 360, cx0 = CANVAS_W / 2 - cw / 2, cy0 = 120;
+    ctx.fillStyle = 'rgba(4,18,10,0.84)';
+    rr(ctx, cx0, cy0, cw, ch, 18); ctx.fill();
+    ctx.strokeStyle = '#ffd23e'; ctx.lineWidth = 3.5; ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,210,62,0.35)'; ctx.lineWidth = 1.4;
+    rr(ctx, cx0 + 8, cy0 + 8, cw - 16, ch - 16, 13); ctx.stroke();
+    drawTrophy(ctx, CANVAS_W / 2, cy0 + 48, 1.35);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#ffd23e'; ctx.font = '900 50px Arial';
+    ctx.fillText('FULL TIME', CANVAS_W / 2, cy0 + 122);
+    // Final score, big: red NEO left, blue DOC right.
+    ctx.font = '900 40px Arial';
+    ctx.fillStyle = '#ff8a7d'; ctx.fillText('NEO ' + world.score[0], CANVAS_W / 2 - 132, cy0 + 170);
+    ctx.fillStyle = '#ffffff'; ctx.fillText('—', CANVAS_W / 2, cy0 + 170);
+    ctx.fillStyle = '#8fc3ff'; ctx.fillText(world.score[1] + ' DOC', CANVAS_W / 2 + 132, cy0 + 170);
+    ctx.fillStyle = '#eef4ee'; ctx.font = '900 21px Arial';
+    ctx.fillText(res, CANVAS_W / 2, cy0 + 206);
+    // Match stats: shots, possession split, passes.
+    const possTotal = world.stats.possession[0] + world.stats.possession[1];
+    const poss0 = possTotal > 0 ? Math.round(world.stats.possession[0] / possTotal * 100) : 50;
+    const statRow = (label, v0, v1, y) => {
+      ctx.font = '900 19px Arial';
+      ctx.fillStyle = '#ff8a7d'; ctx.fillText(String(v0), CANVAS_W / 2 - 150, y);
+      ctx.fillStyle = '#bcd8c2'; ctx.font = 'bold 16px Arial'; ctx.fillText(label, CANVAS_W / 2, y);
+      ctx.font = '900 19px Arial';
+      ctx.fillStyle = '#8fc3ff'; ctx.fillText(String(v1), CANVAS_W / 2 + 150, y);
+    };
+    statRow('SHOTS', world.stats.shots[0], world.stats.shots[1], cy0 + 236);
+    statRow('POSSESSION', poss0 + '%', (100 - poss0) + '%', cy0 + 262);
+    statRow('PASSES', world.stats.passes[0], world.stats.passes[1], cy0 + 288);
+    // Scorers by shirt number, e.g. "Goals: NEO #9 ×2, #11 · DOC #9, #10".
+    const scorerLine = (team) => {
+      const counts = {};
+      for (const s of world.stats.scorers) if (s.team === team) counts[s.num] = (counts[s.num] || 0) + 1;
+      const parts = Object.keys(counts).sort((a, b) => a - b).map(n => '#' + n + (counts[n] > 1 ? ' ×' + counts[n] : ''));
+      return parts.length ? parts.join(', ') : '—';
+    };
+    ctx.fillStyle = '#eef4ee'; ctx.font = 'bold 17px Arial';
+    ctx.fillText('Goals:  NEO ' + scorerLine(0) + '   ·   DOC ' + scorerLine(1), CANVAS_W / 2, cy0 + 316);
+    ctx.fillStyle = '#ffd23e'; ctx.font = '900 18px Arial';
+    ctx.fillText('Press R to rematch', CANVAS_W / 2, cy0 + ch - 20);
   } else if (world.setPiece) {
     ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(CANVAS_W / 2 - 110, FIELD.y + 10, 220, 30);
     ctx.fillStyle = '#fff'; ctx.font = 'bold 16px Arial'; ctx.textAlign = 'center';
