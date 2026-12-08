@@ -13,7 +13,7 @@ export function createWorld(seed) {
     score: [0, 0], players: [], ball: makeBall(),
     controlled: null, charge: 0, charging: false,
     stateT: 0, message: 'Press ENTER to kick off', lastScorer: -1,
-    particles: [], crowdJump: 0, autopilot: false, setPiece: null,
+    particles: [], crowdJump: 0, autopilot: false, setPiece: null, freeKick: null,
     stats: { shots: [0, 0], passes: [0, 0] },
   };
   for (let team = 0; team < 2; team++) {
@@ -116,11 +116,9 @@ function tryTackle(world, p, slide) {
   } else {
     p.stumble = slide ? 0.6 : 0.3;
     if (slide && world.rng() < 0.3) {
-      // Foul: free kick to the carrier's team from the spot.
-      world.message = 'Foul! Free kick';
-      sfx.whistle(false);
-      ball.owner = carrier;
-      carrier.x = clamp(carrier.x, FIELD.x + 30, FIELD.x + FIELD.w - 30);
+      // Foul: a real free kick — play pauses, a two-man wall forms 90px away,
+      // and the fouled team restarts from the spot (see awardFreeKick).
+      awardFreeKick(world, carrier.team, carrier.x, carrier.y);
     }
   }
 }
@@ -157,6 +155,33 @@ function gkSave(world, gk, dt) {
   if (d < CONTROL_R + 6 && speed < 240 && ball.loose <= 0) {
     ball.owner = gk; ball.lastTouch = gk.team; ball.vx = 0; ball.vy = 0; ball.vz = 0; ball.z = 0;
   }
+}
+
+// Foul restart: ball on the spot, taker behind it, and the defending team
+// builds a two-man wall on the line to goal. The renderer draws the dashed
+// shooting lane while world.freeKick is live; the taker shoots or passes out.
+export function awardFreeKick(world, team, x, y) {
+  const bx = clamp(x, FIELD.x + 40, FIELD.x + FIELD.w - 40);
+  const by = clamp(y, FIELD.y + 30, FIELD.y + FIELD.h - 30);
+  world.ball.x = bx; world.ball.y = by;
+  world.ball.z = 0; world.ball.vx = 0; world.ball.vy = 0; world.ball.vz = 0;
+  world.ball.passTarget = null; world.ball.shotTrail = false;
+  const taker = world.players.filter(p => p.team === team && p.role !== 'GK')
+    .sort((a, b) => dist(a.x, a.y, bx, by) - dist(b.x, b.y, bx, by))[0];
+  taker.x = bx + (team === 0 ? -18 : 18); taker.y = by;
+  taker.dir = team === 0 ? 0 : Math.PI;
+  world.ball.owner = taker; world.ball.lastTouch = team;
+  const gx = team === 0 ? FIELD.x + FIELD.w : FIELD.x;
+  const wall = world.players.filter(p => p.team !== team && p.role !== 'GK')
+    .sort((a, b) => dist(a.x, a.y, bx, by) - dist(b.x, b.y, bx, by)).slice(0, 2);
+  const n = norm(gx - bx, goalCenterY() - by);
+  wall.forEach((p, i) => {
+    p.x = bx + n.x * 92; p.y = by + n.y * 92 + (i === 0 ? -21 : 21);
+    p.vx = 0; p.vy = 0; p.dir = Math.atan2(by - p.y, bx - p.x);
+  });
+  world.freeKick = { team, x: bx, y: by, t: 2.4 };
+  world.message = 'Foul! Free kick';
+  sfx.whistle(false);
 }
 
 function awardSetPiece(world, kind, team, x, y) {
@@ -256,6 +281,7 @@ export function updateWorld(world, input, dt) {
   world.timeLeft -= dt;
   if (world.timeLeft <= 0) { world.timeLeft = 0; finishMatch(world); return; }
   if (world.setPiece) { world.setPiece.t -= dt; if (world.setPiece.t <= 0) world.setPiece = null; }
+  if (world.freeKick) { world.freeKick.t -= dt; if (world.freeKick.t <= 0 || !world.ball.owner) world.freeKick = null; }
 
   pickControlled(world);
   const me = world.controlled;

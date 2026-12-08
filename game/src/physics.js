@@ -2,7 +2,7 @@
 import { FIELD, GOAL_W, GOAL_DEPTH, POST_R, BALL_R, BALL_FRICTION, BALL_GRAVITY, goalCenterY, clamp, norm, dist } from './config.js';
 
 export function makeBall() {
-  return { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, spin: 0, owner: null, lastTouch: 0, loose: 0 };
+  return { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, spin: 0, owner: null, lastTouch: 0, loose: 0, passTarget: null, passThrough: false, shotTrail: false };
 }
 
 export function kickBall(ball, dirX, dirY, speed, lift, kicker) {
@@ -10,10 +10,13 @@ export function kickBall(ball, dirX, dirY, speed, lift, kicker) {
   ball.vx = d.x * speed; ball.vy = d.y * speed;
   ball.vz = lift; ball.z = Math.max(ball.z, lift > 0 ? 2 : 0);
   ball.owner = null; ball.loose = 0.12;
+  ball.passTarget = null; ball.passThrough = false; ball.shotTrail = false;
   if (kicker) ball.lastTouch = kicker.team;
 }
 
 // Ground pass with lead: aim where the receiver will be, speed scaled to distance.
+// The lead point is kept on the ball so the renderer can draw the through-ball
+// trajectory and the ring the receiver is running onto.
 export function passTo(ball, from, target, through) {
   const lead = through ? 0.55 : 0.32;
   const tx = target.x + target.vx * lead + (through ? (target.team === 0 ? 90 : -90) : 0);
@@ -21,6 +24,8 @@ export function passTo(ball, from, target, through) {
   const d = dist(from.x, from.y, tx, ty);
   const speed = clamp(d * 2.1, 260, through ? 640 : 560);
   kickBall(ball, tx - from.x, ty - from.y, speed, through ? 60 : 0, from);
+  ball.passTarget = { x: tx, y: ty };
+  ball.passThrough = !!through;
 }
 
 // Charged shot: power 0..1 drives speed and launch height (lobbed at high power).
@@ -28,6 +33,7 @@ export function shootBall(ball, from, aimX, aimY, power) {
   const speed = 430 + power * 520;
   const lift = power * power * 330;
   kickBall(ball, aimX - from.x, aimY - from.y, speed, lift, from);
+  ball.shotTrail = true;
 }
 
 // Posts as circles at both goal mouths.

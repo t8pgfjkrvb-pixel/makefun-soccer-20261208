@@ -1,7 +1,9 @@
 // shots.js — deterministic screenshot scenes: real rules plus autopilot drive the match to each framed moment.
+// Cover: a struck shot in flight across the full panorama. Attack: a through ball
+// with its lead ring. Goal: net ripple and celebration. Freekick: wall and shooting lane.
 import { FIELD, fieldX, fieldY, goalCenterY, dist } from './config.js';
-import { startMatch, resetKickoff, updateWorld, spawnConfetti } from './world.js';
-import { shootBall } from './physics.js';
+import { startMatch, resetKickoff, updateWorld, spawnConfetti, awardFreeKick } from './world.js';
+import { shootBall, passTo } from './physics.js';
 
 const dummyInput = {
   keys: new Set(), mouse: { x: 640, y: 300, down: false }, pressed: new Set(),
@@ -23,91 +25,75 @@ function place(p, nx, ny, dir) {
   if (dir !== undefined) p.dir = dir;
 }
 
-// cover: open midfield panorama — ball with the Neon midfielder near the centre circle,
-// both teams stretched across the full width, nobody stacked on the ball.
+// cover: the whole match in one frame — full pitch, both goals, both teams
+// stretched out, and the Neon striker's shot already in flight toward the top
+// corner with the keeper at full stretch. Scoreboard and clock top-left.
 function cover(world) {
   startMatch(world);
-  world.score = [1, 1];
-  world.timeLeft = 74;
-  world.autopilot = true;
-  const stage = () => {
-    place(player(world, 0, 'GK'), 0.07, 0.5, 0);
-    place(player(world, 0, 'DF', 0), 0.30, 0.20, -0.3);
-    place(player(world, 0, 'DF', 1), 0.30, 0.80, 0.3);
-    place(player(world, 0, 'MF'), 0.50, 0.44, -0.25);
-    place(player(world, 0, 'FW'), 0.68, 0.28, -0.2);
-    place(player(world, 1, 'GK'), 0.93, 0.5, Math.PI);
-    place(player(world, 1, 'DF', 0), 0.75, 0.22, Math.PI + 0.3);
-    place(player(world, 1, 'DF', 1), 0.75, 0.78, Math.PI - 0.3);
-    place(player(world, 1, 'MF'), 0.62, 0.66, Math.PI + 0.5);
-    place(player(world, 1, 'FW'), 0.37, 0.74, Math.PI - 0.4);
-    const mf = player(world, 0, 'MF');
-    mf.decideT = 3; // carrier keeps dribbling through the framed moment instead of passing instantly
-    world.ball.owner = mf; world.ball.x = mf.x + 16; world.ball.y = mf.y;
-    world.ball.z = 0; world.ball.vx = 0; world.ball.vy = 0; world.ball.vz = 0;
-    world.controlled = mf;
-  };
-  const framed = () => {
-    if (world.state !== 'play' || !world.ball.owner || world.ball.owner.team !== 0 || world.ball.owner.role === 'GK') return false;
-    const nx = (world.ball.x - FIELD.x) / FIELD.w;
-    if (nx < 0.42 || nx > 0.62) return false;
-    const carrier = world.ball.owner;
-    for (const p of world.players) {
-      if (p.team === 1 && dist(p.x, p.y, carrier.x, carrier.y) < 68) return false;
-    }
-    for (let i = 0; i < world.players.length; i++) {
-      for (let j = i + 1; j < world.players.length; j++) {
-        const a = world.players[i], b = world.players[j];
-        if (dist(a.x, a.y, b.x, b.y) < 34) return false;
-      }
-    }
-    return true;
-  };
-  stage();
-  run(world, 30);
-  const retrySteps = [24, 36, 20, 42, 16, 28, 12, 33];
-  for (let tries = 0; tries < retrySteps.length && !framed(); tries++) {
-    if (world.state !== 'play') { resetKickoff(world, 0); world.state = 'play'; }
-    stage();
-    run(world, retrySteps[tries]);
-  }
-  world.score = [1, 1];
-  world.timeLeft = 71;
-  world.setPiece = null;
-  world.message = 'Neon United building from midfield';
-}
-
-// attack: the Neon striker has just struck — ball high in mid-flight toward the top corner,
-// its shadow well clear of it, the keeper at full stretch across the goalmouth.
-function attack(world) {
-  startMatch(world);
-  world.score = [1, 1];
-  world.timeLeft = 52;
+  world.score = [2, 1];
+  world.timeLeft = 47;
   world.autopilot = true;
   const cy = goalCenterY();
   const fw = player(world, 0, 'FW');
-  const mf = player(world, 0, 'MF');
-  const df1 = player(world, 1, 'DF', 0), df2 = player(world, 1, 'DF', 1);
   const gk = player(world, 1, 'GK');
-  place(fw, 0.735, 0.435, 0); fw.y = cy - 34;
-  place(mf, 0.60, 0.72, -0.4);
-  place(player(world, 0, 'DF', 0), 0.40, 0.24, 0.2);
-  place(player(world, 0, 'DF', 1), 0.42, 0.76, -0.2);
-  place(player(world, 0, 'GK'), 0.07, 0.5, 0);
-  place(df1, 0.85, 0.36, Math.PI + 0.4); df1.y = cy - 128;
-  place(df2, 0.89, 0.62, Math.PI - 0.3); df2.y = cy + 72;
-  place(player(world, 1, 'MF'), 0.55, 0.30, Math.PI + 0.3);
-  place(player(world, 1, 'FW'), 0.33, 0.58, Math.PI);
-  place(gk, 0.972, 0.5, Math.PI); gk.y = cy - 22;
-  world.ball.owner = fw; world.ball.x = fw.x + 16; world.ball.y = fw.y;
+  place(player(world, 0, 'GK'), 0.06, 0.5, 0);
+  place(player(world, 0, 'DF', 0), 0.26, 0.18, -0.3);
+  place(player(world, 0, 'DF', 1), 0.30, 0.82, 0.3);
+  place(player(world, 0, 'MF'), 0.52, 0.68, -0.4);
+  place(fw, 0.68, 0.42, 0); fw.y = cy - 30;
+  place(gk, 0.965, 0.5, Math.PI); gk.y = cy - 16;
+  place(player(world, 1, 'DF', 0), 0.82, 0.30, Math.PI + 0.4);
+  place(player(world, 1, 'DF', 1), 0.84, 0.72, Math.PI - 0.3);
+  place(player(world, 1, 'MF'), 0.58, 0.30, Math.PI + 0.5);
+  place(player(world, 1, 'FW'), 0.38, 0.58, Math.PI - 0.4);
+  world.ball.owner = fw; world.ball.x = fw.x + 18; world.ball.y = fw.y;
   world.controlled = fw;
-  shootBall(world.ball, fw, FIELD.x + FIELD.w, cy - 47, 0.92);
+  fw.stamina = 0.58;
+  shootBall(world.ball, fw, FIELD.x + FIELD.w, cy - 44, 0.94);
   world.stats.shots[0]++;
-  run(world, 9); // freeze mid-flight: ball up in the air, keeper already stretching
+  run(world, 8); // freeze with the ball high and travelling, shadow clear beneath it
   gk.dive = 0.55;
-  gk.x = fieldX(0.966); gk.y = cy - 36;
-  fw.dir = 0; fw.vx = 130; fw.vy = -30; // follow-through lean
+  gk.x = fieldX(0.958); gk.y = cy - 34;
+  fw.dir = 0; fw.vx = 150; fw.vy = -36; // follow-through lean
+  world.score = [2, 1]; world.timeLeft = 47;
   world.message = 'Struck toward the top corner!';
+}
+
+// attack: the through ball — Neon MF threads it into space, the dashed lead
+// trajectory and ring show where it is going, FW sprints onto it with the
+// stamina bar draining, a Dockside defender lunges and misses.
+function attack(world) {
+  startMatch(world);
+  world.score = [1, 1];
+  world.timeLeft = 83;
+  world.autopilot = true;
+  const mf = player(world, 0, 'MF');
+  const fw = player(world, 0, 'FW');
+  place(player(world, 0, 'GK'), 0.07, 0.5, 0);
+  place(player(world, 0, 'DF', 0), 0.30, 0.22, -0.2);
+  place(player(world, 0, 'DF', 1), 0.34, 0.78, 0.2);
+  place(mf, 0.46, 0.46, -0.15);
+  place(fw, 0.60, 0.40, -0.1); fw.vx = 300; fw.vy = -40;
+  place(player(world, 1, 'GK'), 0.94, 0.5, Math.PI);
+  place(player(world, 1, 'DF', 0), 0.74, 0.30, Math.PI + 0.3);
+  const lunger = player(world, 1, 'DF', 1);
+  place(lunger, 0.56, 0.52, Math.PI - 0.6); lunger.stumble = 0.5;
+  place(player(world, 1, 'MF'), 0.50, 0.66, Math.PI + 0.4);
+  place(player(world, 1, 'FW'), 0.32, 0.60, Math.PI);
+  world.ball.owner = mf; world.ball.x = mf.x + 18; world.ball.y = mf.y;
+  world.controlled = fw;
+  fw.stamina = 0.55; // mid-sprint: the bar shows the cost of the run
+  passTo(world.ball, mf, fw, true);
+  world.stats.passes[0]++;
+  run(world, 11); // ball travelling on its lead line, ring waiting ahead of the striker
+  world.controlled = fw;
+  fw.stamina = 0.55;
+  fw.x = fieldX(0.665); fw.y = fieldY(0.385);
+  fw.vx = 310; fw.vy = -46; fw.dir = -0.15;
+  mf.vx = 90; mf.vy = -20;
+  lunger.stumble = 0.5;
+  world.score = [1, 1]; world.timeLeft = 83;
+  world.message = 'Through ball — FW onto it!';
 }
 
 // goal: ball in the net, scorer celebrating with arms raised, teammates converging,
@@ -151,36 +137,35 @@ function goal(world) {
   player(world, 1, 'GK').dive = 0.45;
 }
 
-// fulltime: result screen with trophy and confetti after a 3-2 Neon win,
-// winners celebrating across the pitch, Dockside standing off.
-function fulltime(world) {
+// freekick: a slide-tackle foul 25 yards out — the two-man wall is set, the
+// dashed lane bends over it to the far corner, the taker stands over the ball
+// and the keeper guards the near post. Nine seconds left, 2-1 on the clock.
+function freekick(world) {
   startMatch(world);
   world.autopilot = true;
-  spawnConfetti(world);
-  spawnConfetti(world);
-  run(world, 46); // confetti spreads before the winners are staged clear of the result panel
-  place(player(world, 0, 'FW'), 0.64, 0.83, -2.6);
-  place(player(world, 0, 'MF'), 0.52, 0.16, 2.8);
-  place(player(world, 0, 'DF', 0), 0.37, 0.18, 0.4);
-  place(player(world, 0, 'DF', 1), 0.40, 0.85, -0.5);
-  place(player(world, 0, 'GK'), 0.14, 0.83, 0);
-  place(player(world, 1, 'GK'), 0.90, 0.20, Math.PI);
-  place(player(world, 1, 'DF', 0), 0.71, 0.85, Math.PI);
-  place(player(world, 1, 'DF', 1), 0.73, 0.16, Math.PI);
-  place(player(world, 1, 'MF'), 0.60, 0.88, Math.PI);
-  place(player(world, 1, 'FW'), 0.30, 0.16, Math.PI);
-  world.ball.owner = null;
-  world.ball.x = fieldX(0.5); world.ball.y = fieldY(0.87); world.ball.z = 0;
-  world.score = [3, 2];
-  world.stats = { shots: [9, 7], passes: [41, 35] };
-  world.timeLeft = 0;
-  world.state = 'fulltime';
-  world.crowdJump = 0.85;
-  world.message = 'Full time — Neon United win!';
-  for (const p of world.players) if (p.team === 0) p.celebrate = 2.2;
+  const cy = goalCenterY();
+  place(player(world, 0, 'GK'), 0.07, 0.5, 0);
+  place(player(world, 0, 'DF', 0), 0.34, 0.24, -0.2);
+  place(player(world, 0, 'DF', 1), 0.38, 0.80, 0.2);
+  place(player(world, 0, 'MF'), 0.56, 0.72, -0.5);
+  const fw = player(world, 0, 'FW');
+  place(fw, 0.70, 0.44, 0);
+  place(player(world, 1, 'GK'), 0.955, 0.5, Math.PI);
+  place(player(world, 1, 'DF', 0), 0.80, 0.40, Math.PI);
+  place(player(world, 1, 'DF', 1), 0.80, 0.54, Math.PI);
+  const fouler = player(world, 1, 'MF');
+  place(fouler, 0.66, 0.58, Math.PI - 0.4); fouler.stumble = 0.4;
+  place(player(world, 1, 'FW'), 0.40, 0.36, Math.PI);
+  awardFreeKick(world, 0, fieldX(0.715), cy - 26);
+  place(fouler, 0.60, 0.66, Math.PI - 0.4); fouler.stumble = 0.45; // the fouler trails behind the play
+  world.controlled = fw;
+  fw.stamina = 0.72;
+  world.score = [2, 1];
+  world.timeLeft = 9;
+  world.message = 'Foul! Free kick — nine seconds left';
 }
 
-export const SHOTS = { cover, attack, goal, fulltime };
+export const SHOTS = { cover, attack, goal, freekick };
 
 export function setupShot(world, name) {
   const fn = SHOTS[name] || cover;
