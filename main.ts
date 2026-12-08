@@ -1,8 +1,9 @@
 // Neon Derby — entry program for the make.fun "best soccer game" bounty (Node 22, standard library only).
 // The game itself is the static site in game/ (index.html plus ES modules under game/src/, no network
-// requests, no build step): a 2D top-down 5-a-side arcade soccer match, Neon United vs Dockside
-// Athletic, with passing, through balls, charged shots with height, sprint stamina, tackling,
-// goalkeepers, set pieces, synthesized crowd/whistle audio and a full-time result screen.
+// requests, no build step): a 2D top-down 7-a-side arcade soccer match, Neon United vs Dockside
+// Athletic, with passing, through balls, charged shots with height and an on-screen power meter,
+// sprint stamina, tackling, goalkeepers, set pieces, synthesized crowd/whistle audio and a
+// full-time result card (trophy, scorers, shots/possession/passes).
 // This program hands the entry in: it copies game/ and screenshots/ next to this file into the output
 // directory and writes dossier.json there with the vendored make.fun library, so the judge reads the
 // source outline, the screenshots and the game files from one bundle.
