@@ -1,6 +1,11 @@
 # Neon Derby — 5-a-side Arcade Soccer
 
-An original 2D top-down soccer game built for the make.fun "best soccer game" bounty. You coach
+[![make.fun · best-soccer-game-20261207-1600](https://make.fun/badge/best-soccer-game-20261207-1600.svg)](https://make.fun/bounty/best-soccer-game-20261207-1600?utm_source=github&utm_medium=readme&utm_campaign=best-soccer-game-20261207-1600)
+[![rank](https://make.fun/badge/best-soccer-game-20261207-1600/t8pgfjkrvb-pixel/makefun-soccer-20261208/rank.svg)](https://make.fun/bounty/best-soccer-game-20261207-1600/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-soccer-game-20261207-1600)
+[![reward](https://make.fun/badge/best-soccer-game-20261207-1600/t8pgfjkrvb-pixel/makefun-soccer-20261208/reward.svg)](https://make.fun/bounty/best-soccer-game-20261207-1600?utm_source=github&utm_medium=readme&utm_campaign=best-soccer-game-20261207-1600)
+
+An original 2D top-down soccer game built for the make.fun "best soccer game" bounty:
+[Make the best soccer game](https://make.fun/bounty/best-soccer-game-20261207-1600). You coach
 **Neon United** (red) against **Dockside Athletic** (blue) in a fast 5-a-side match: pass into
 space, charge your shots, mind your stamina, and beat the keeper before the clock runs out.
 
