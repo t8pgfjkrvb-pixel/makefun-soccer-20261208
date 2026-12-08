@@ -205,11 +205,11 @@ function onGoal(world, scoringTeam) {
 
 export function spawnConfetti(world) {
   const colors = ['#ffd23e', '#ff6b5e', '#5eb2ff', '#57d977', '#ffffff', '#ff9ff3'];
-  for (let i = 0; i < 130; i++) {
+  for (let i = 0; i < 230; i++) {
     world.particles.push({
-      x: FIELD.x + world.rng() * FIELD.w, y: FIELD.y - 10 - world.rng() * 60,
-      vx: (world.rng() - 0.5) * 90, vy: 60 + world.rng() * 150,
-      life: 2.4 + world.rng() * 1.4, color: colors[i % colors.length], size: 3 + world.rng() * 4, rot: world.rng() * 6.28,
+      x: FIELD.x + world.rng() * FIELD.w, y: FIELD.y - 10 - world.rng() * 90,
+      vx: (world.rng() - 0.5) * 100, vy: 50 + world.rng() * 170,
+      life: 2.8 + world.rng() * 1.6, color: colors[i % colors.length], size: 3 + world.rng() * 5, rot: world.rng() * 6.28,
     });
   }
 }

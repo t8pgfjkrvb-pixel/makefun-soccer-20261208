@@ -20,7 +20,7 @@ export const GK_SPEED = 265;
 
 export const TEAMS = [
   { name: 'Neon United', short: 'NEO', shirt: '#e63b2e', trim: '#ffffff', shorts: '#ffffff', gk: '#ffd23e', attacksRight: true },
-  { name: 'Dockside Athletic', short: 'DOC', shirt: '#2456d6', trim: '#ffffff', shorts: '#16265c', gk: '#37d67a', attacksRight: false },
+  { name: 'Dockside Athletic', short: 'DOC', shirt: '#2456d6', trim: '#ffffff', shorts: '#ffffff', gk: '#37d67a', attacksRight: false },
 ];
 
 // 5-a-side shape in normalized pitch coords (x: 0 own goal -> 1 opponent goal, y: 0 top -> 1 bottom).
