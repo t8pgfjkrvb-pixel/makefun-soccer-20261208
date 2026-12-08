@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Neon Derby — 5-a-side Arcade Soccer</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #0b1410; color: #eef4ee; font-family: "Segoe UI", Arial, sans-serif; }
+  #wrap { width: 1280px; margin: 0 auto; }
+  #hud { height: 52px; display: flex; align-items: center; gap: 18px; padding: 0 16px; background: #12241a; border-bottom: 3px solid #d8b13a; box-sizing: border-box; }
+  #hud .title { font-size: 20px; font-weight: 800; letter-spacing: 1px; color: #ffd95e; }
+  #scoreboard { font-size: 19px; font-weight: 700; }
+  #scoreboard .home { color: #ff6b5e; }
+  #scoreboard .away { color: #5eb2ff; }
+  #clock { font-size: 19px; font-weight: 700; color: #ffffff; background: #000; padding: 2px 10px; border-radius: 4px; }
+  #stamwrap { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #bcd8c2; }
+  #stambar { width: 130px; height: 12px; background: #243528; border: 1px solid #4a6b52; border-radius: 6px; overflow: hidden; }
+  #stamfill { height: 100%; width: 100%; background: #57d977; }
+  #msg { margin-left: auto; font-size: 15px; font-weight: 700; color: #ffd95e; }
+  canvas { display: block; background: #14532d; }
+  #help { height: 68px; padding: 8px 16px; background: #12241a; font-size: 13.5px; line-height: 1.55; color: #cfe3d3; box-sizing: border-box; }
+  #help b { color: #ffd95e; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="hud">
+    <div class="title">NEON DERBY</div>
+    <div id="scoreboard"><span class="home">Neon United</span> <span id="score">0 - 0</span> <span class="away">Dockside Athletic</span></div>
+    <div id="clock">2:00</div>
+    <div id="stamwrap">STAMINA <div id="stambar"><div id="stamfill"></div></div></div>
+    <div id="msg">Press ENTER to kick off</div>
+  </div>
+  <canvas id="game" width="1280" height="600" aria-label="Neon Derby 5-a-side soccer game canvas"></canvas>
+  <div id="help">
+    <b>Move</b> WASD / Arrow keys &nbsp; <b>Aim</b> Mouse &nbsp; <b>Pass</b> J or Left-click &nbsp; <b>Through pass</b> K &nbsp;
+    <b>Shoot</b> hold &amp; release L or Space (longer = higher, harder) &nbsp; <b>Sprint</b> Shift &nbsp; <b>Press / Tackle</b> J &nbsp; <b>Slide tackle</b> K<br>
+    <b>Match length</b> keys 1 / 2 / 3 = 1 / 2 / 3 minutes before kickoff &nbsp; <b>Restart</b> R &nbsp; You control the nearest Neon United player (yellow ring); teammates make runs — pass into space!
+  </div>
+</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
